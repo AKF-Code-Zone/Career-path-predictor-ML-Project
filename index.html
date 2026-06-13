@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareerPath AI — Student Career Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #07080f; --bg2: #0d0f1a; --bg3: #111424;
+      --surface: rgba(255,255,255,0.04); --surface2: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.08); --border2: rgba(99,179,237,0.25);
+      --text: #e8eaf6; --text2: #8892b0; --text3: #4a5568;
+      --accent: #63b3ed; --accent2: #a78bfa; --accent3: #34d399;
+      --gradient: linear-gradient(135deg, #63b3ed 0%, #a78bfa 100%);
+      --gradient2: linear-gradient(135deg, #a78bfa 0%, #f472b6 100%);
+      --card-bg: rgba(13,15,26,0.85); --nav-bg: rgba(7,8,15,0.7);
+      --shadow: 0 0 40px rgba(99,179,237,0.08); --radius: 16px; --radius2: 8px;
+    }
+    [data-theme="light"] {
+      --bg: #f0f4ff; --bg2: #e8eeff; --bg3: #ffffff;
+      --surface: rgba(0,0,0,0.04); --surface2: rgba(0,0,0,0.06);
+      --border: rgba(0,0,0,0.08); --border2: rgba(79,70,229,0.25);
+      --text: #1a1d2e; --text2: #4a5568; --text3: #9aa5b4;
+      --accent: #4f46e5; --accent2: #7c3aed; --accent3: #059669;
+      --gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      --gradient2: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
+      --card-bg: rgba(255,255,255,0.9); --nav-bg: rgba(240,244,255,0.7);
+      --shadow: 0 0 40px rgba(79,70,229,0.1); --radius: 16px; --radius2: 8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; font-size: 16px; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; overflow-x: hidden; transition: background 0.4s, color 0.4s; }
+    a { color: inherit; text-decoration: none; }
+    button { cursor: pointer; font-family: inherit; }
+    img { display: block; max-width: 100%; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--accent2); border-radius: 3px; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+    .gradient-text { background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .section-label { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; display: block; }
+    .section-title { font-family: 'Syne', sans-serif; font-size: clamp(28px, 4vw, 42px); font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
+    .section-sub { color: var(--text2); font-size: 17px; line-height: 1.7; max-width: 600px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 100px; border: 1px solid var(--border2); background: var(--surface); font-size: 12px; font-weight: 500; color: var(--accent); letter-spacing: 0.5px; }
+
+    /* NAVBAR */
+    #navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; padding: 0 24px; height: 68px; display: flex; align-items: center; background: var(--nav-bg); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border-bottom: 1px solid var(--border); transition: background 0.4s, border-color 0.4s; }
+    .nav-inner { max-width: 1200px; margin: 0 auto; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+    .nav-logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .nav-logo .logo-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; flex-shrink: 0; }
+    .nav-links { display: flex; align-items: center; gap: 4px; list-style: none; }
+    .nav-links a { padding: 7px 14px; border-radius: var(--radius2); font-size: 14px; font-weight: 500; color: var(--text2); transition: color 0.2s, background 0.2s; }
+    .nav-links a:hover { color: var(--text); background: var(--surface2); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-ghost { padding: 8px 18px; border-radius: var(--radius2); border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 14px; font-weight: 500; transition: all 0.2s; }
+    .btn-ghost:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+    .btn-primary { padding: 8px 20px; border-radius: var(--radius2); border: none; background: var(--gradient); color: #fff; font-size: 14px; font-weight: 600; transition: opacity 0.2s, transform 0.15s; }
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+    .theme-btn { width: 36px; height: 36px; border-radius: var(--radius2); border: 1px solid var(--border); background: var(--surface); color: var(--text2); font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+    .hamburger { display: none; flex-direction: column; gap: 5px; background: none; border: none; padding: 4px; }
+    .hamburger span { display: block; width: 24px; height: 2px; background: var(--text); border-radius: 2px; transition: all 0.3s; }
+    .mobile-menu { display: none; position: fixed; top: 68px; left: 0; right: 0; background: var(--bg2); border-bottom: 1px solid var(--border); padding: 16px 24px 24px; flex-direction: column; gap: 8px; z-index: 999; animation: slideDown 0.2s ease; }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a { padding: 10px 14px; border-radius: var(--radius2); font-size: 15px; color: var(--text2); }
+    .mobile-menu a:hover { background: var(--surface2); color: var(--text); }
+    .mobile-menu .mobile-actions { display: flex; gap: 8px; padding-top: 8px; }
+    .mobile-menu .mobile-actions button { flex: 1; }
+    .user-chip { display: none; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 100px; border: 1px solid var(--border); background: var(--surface); font-size: 13px; font-weight: 500; color: var(--text); }
+    .user-chip .avatar { width: 24px; height: 24px; border-radius: 50%; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 11px; color: #fff; font-weight: 700; }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* HERO */
+    #hero { position: relative; min-height: 100vh; display: flex; align-items: center; overflow: hidden; }
+    #hero-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
+    .hero-overlay { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 80%, rgba(99,179,237,0.04) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 80% 20%, rgba(167,139,250,0.06) 0%, transparent 60%); z-index: 1; }
+    .hero-content { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 120px 24px 80px; display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+    .hero-text { display: flex; flex-direction: column; gap: 24px; }
+    .hero-badge { align-self: flex-start; }
+    .hero-h1 { font-family: 'Syne', sans-serif; font-size: clamp(36px, 5.5vw, 68px); font-weight: 800; line-height: 1.08; letter-spacing: -1px; }
+    .hero-sub { font-size: 18px; color: var(--text2); line-height: 1.7; max-width: 480px; }
+    .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn-lg { padding: 14px 32px; font-size: 15px; font-weight: 600; border-radius: 12px; transition: all 0.2s; }
+    .btn-lg.btn-primary { border: none; background: var(--gradient); color: #fff; }
+    .btn-lg.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,179,237,0.3); }
+    .btn-lg.btn-ghost { border: 1px solid var(--border2); background: var(--surface); color: var(--text); }
+    .btn-lg.btn-ghost:hover { border-color: var(--accent2); color: var(--accent2); transform: translateY(-2px); }
+    .hero-stats { display: flex; gap: 32px; padding-top: 8px; }
+    .hero-stat { display: flex; flex-direction: column; gap: 2px; }
+    .hero-stat strong { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 800; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero-stat span { font-size: 12px; color: var(--text3); letter-spacing: 0.5px; }
+    .hero-visual { display: flex; flex-direction: column; gap: 16px; }
+    .hero-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; backdrop-filter: blur(12px); transition: transform 0.3s, border-color 0.3s; }
+    .hero-card:hover { transform: translateY(-4px); border-color: var(--border2); }
+    .hero-card-label { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+    .career-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .career-chip { padding: 6px 14px; border-radius: 100px; font-size: 13px; font-weight: 500; border: 1px solid var(--border); background: var(--surface); color: var(--text2); transition: all 0.2s; }
+    .career-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(99,179,237,0.08); }
+    .confidence-bar-wrap { margin-top: 10px; }
+    .confidence-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: 6px; }
+    .confidence-bar { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .confidence-fill { height: 100%; border-radius: 3px; background: var(--gradient); animation: fillBar 1.5s ease forwards; }
+    @keyframes fillBar { from { width: 0; } to { width: var(--fill); } }
+
+    /* ABOUT */
+    #about { padding: 100px 0; background: var(--bg2); position: relative; }
+    #about::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--border2), transparent); }
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; margin-top: 60px; }
+    .about-left { display: flex; flex-direction: column; gap: 24px; }
+    .riasec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+    .riasec-card { padding: 18px 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); transition: all 0.25s; cursor: default; }
+    .riasec-card:hover { border-color: var(--border2); background: var(--surface2); transform: translateY(-2px); }
+    .riasec-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 10px; }
+    .riasec-card h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .riasec-card p { font-size: 12px; color: var(--text2); line-height: 1.5; }
+    .about-right { display: flex; flex-direction: column; gap: 12px; }
+    .career-category-card { padding: 18px 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); display: flex; gap: 16px; align-items: flex-start; transition: all 0.25s; }
+    .career-category-card:hover { border-color: var(--border2); transform: translateX(4px); }
+    .career-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .career-info h4 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .career-info p { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+    /* PREDICTION */
+    #predict { padding: 100px 0; background: var(--bg); position: relative; }
+    #predict::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--border2), transparent); }
+    .predict-layout { display: grid; grid-template-columns: 1fr 420px; gap: 40px; align-items: start; margin-top: 60px; }
+    .predict-form-wrap { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; backdrop-filter: blur(12px); }
+    .accordion-item { border-bottom: 1px solid var(--border); }
+    .accordion-item:last-child { border-bottom: none; }
+    .accordion-header { display: flex; align-items: center; justify-content: space-between; padding: 22px 28px; cursor: pointer; user-select: none; transition: background 0.2s; }
+    .accordion-header:hover { background: var(--surface); }
+    .accordion-header-left { display: flex; align-items: center; gap: 12px; }
+    .accordion-num { width: 28px; height: 28px; border-radius: 8px; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .accordion-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+    .accordion-arrow { font-size: 12px; color: var(--text3); transition: transform 0.3s; }
+    .accordion-body { padding: 0 28px; max-height: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s; }
+    .accordion-body.open { max-height: 1000px; padding: 4px 28px 24px; }
+    .accordion-item.active .accordion-arrow { transform: rotate(180deg); }
+    .form-group { margin-bottom: 20px; }
+    .form-label { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 10px; }
+    .form-label .val-badge { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--accent); background: var(--surface2); padding: 2px 10px; border-radius: 6px; min-width: 44px; text-align: center; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 3px; background: var(--surface2); outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--gradient); cursor: pointer; border: 2px solid var(--bg); box-shadow: 0 0 0 2px var(--accent2); transition: transform 0.15s; }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+    input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--gradient); cursor: pointer; border: 2px solid var(--bg); }
+    .predict-actions { padding: 24px 28px; border-top: 1px solid var(--border); }
+    .btn-predict { width: 100%; padding: 15px; border-radius: 12px; border: none; background: var(--gradient); color: #fff; font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.5px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,179,237,0.25); }
+    .btn-predict:disabled { opacity: 0.6; transform: none; cursor: not-allowed; }
+    .spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .predict-sidebar { display: flex; flex-direction: column; gap: 20px; }
+    .result-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 28px; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; transition: border-color 0.4s; backdrop-filter: blur(12px); }
+    .result-card.has-result { border-color: var(--border2); }
+    .result-empty-icon { font-size: 48px; opacity: 0.2; margin-bottom: 8px; }
+    .result-empty-text { color: var(--text3); font-size: 14px; line-height: 1.6; }
+    .result-content { display: none; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+    .result-content.visible { display: flex; animation: fadeInUp 0.5s ease; }
+    .result-career-icon { width: 72px; height: 72px; border-radius: 20px; background: var(--gradient); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+    .result-career-name { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+    .result-confidence { font-size: 13px; color: var(--text2); margin-top: -8px; }
+    .result-conf-bar { width: 100%; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+    .result-conf-fill { height: 100%; border-radius: 4px; background: var(--gradient); transition: width 1s ease; }
+    .result-desc { font-size: 14px; color: var(--text2); line-height: 1.6; }
+    .result-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 4px; }
+    .result-tag { padding: 4px 12px; border-radius: 100px; border: 1px solid var(--border2); font-size: 12px; color: var(--accent); background: rgba(99,179,237,0.08); }
+    .result-salary { font-size: 12px; color: var(--accent3); background: rgba(52,211,153,0.08); border: 1px solid rgba(52,211,153,0.2); border-radius: 8px; padding: 6px 14px; width: 100%; text-align: center; }
+    .top3-section { width: 100%; margin-top: 4px; }
+    .top3-title { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+    .top3-item { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .top3-label { font-size: 12px; color: var(--text2); width: 120px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+    .top3-bar-wrap { flex: 1; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+    .top3-bar-fill { height: 100%; border-radius: 3px; background: var(--gradient); transition: width 0.8s ease; }
+    .top3-pct { font-size: 11px; color: var(--text3); width: 34px; text-align: right; flex-shrink: 0; }
+    .predict-error { display: none; margin: 0 28px 16px; padding: 10px 14px; border-radius: var(--radius2); background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; font-size: 13px; }
+    .tips-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 24px 28px; backdrop-filter: blur(12px); }
+    .tips-card h4 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+    .tips-list { display: flex; flex-direction: column; gap: 10px; }
+    .tip-item { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--text2); line-height: 1.5; }
+    .tip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-top: 6px; flex-shrink: 0; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* CONTACT */
+    #contact { padding: 100px 0; background: var(--bg2); position: relative; }
+    #contact::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--border2), transparent); }
+    .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; margin-top: 60px; }
+    .contact-info { display: flex; flex-direction: column; gap: 28px; }
+    .contact-detail { display: flex; gap: 16px; align-items: flex-start; }
+    .contact-icon-wrap { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--accent); flex-shrink: 0; }
+    .contact-detail-text h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+    .contact-detail-text p { font-size: 13px; color: var(--text2); }
+    .social-links { display: flex; gap: 10px; margin-top: 8px; }
+    .social-link { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 15px; color: var(--text2); transition: all 0.2s; }
+    .social-link:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-3px); }
+    .contact-form-wrap { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 32px; backdrop-filter: blur(12px); }
+    .input-group { margin-bottom: 18px; }
+    .input-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 8px; }
+    .input-field { width: 100%; padding: 12px 16px; border-radius: var(--radius2); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s; outline: none; }
+    .input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,179,237,0.12); }
+    textarea.input-field { resize: vertical; min-height: 100px; }
+    .contact-success { display: none; text-align: center; padding: 20px; background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); border-radius: var(--radius2); color: var(--accent3); font-size: 14px; margin-top: 12px; }
+
+    /* FOOTER */
+    footer { background: var(--bg); padding: 60px 0 32px; position: relative; }
+    footer::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent 0%, var(--accent2) 30%, var(--accent) 70%, transparent 100%); opacity: 0.4; }
+    .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 48px; }
+    .footer-brand { display: flex; flex-direction: column; gap: 14px; }
+    .footer-tagline { font-size: 13px; color: var(--text3); line-height: 1.6; max-width: 240px; }
+    .footer-col h5 { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text3); margin-bottom: 16px; }
+    .footer-links { display: flex; flex-direction: column; gap: 8px; }
+    .footer-links a { font-size: 13px; color: var(--text2); transition: color 0.2s; }
+    .footer-links a:hover { color: var(--accent); }
+    .footer-social { display: flex; gap: 8px; }
+    .footer-divider { height: 1px; background: var(--border); margin-bottom: 24px; }
+    .footer-bottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .footer-copy { font-size: 13px; color: var(--text3); }
+    .footer-copy span { color: var(--accent2); }
+
+    /* MODALS */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal { background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 36px; width: 100%; max-width: 440px; position: relative; animation: modalUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes modalUp { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-close { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: var(--radius2); border: 1px solid var(--border); background: var(--surface); color: var(--text2); font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+    .modal-close:hover { color: var(--text); border-color: var(--accent); }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 28px; }
+    .modal-footer { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text3); }
+    .modal-footer a { color: var(--accent); cursor: pointer; }
+    .modal-error { display: none; padding: 10px 14px; border-radius: var(--radius2); background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #f87171; font-size: 13px; margin-bottom: 14px; }
+
+    /* ANIMATIONS */
+    .fade-in { opacity: 0; transform: translateY(24px); transition: opacity 0.6s ease, transform 0.6s ease; }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+    .fade-in-delay-1 { transition-delay: 0.1s; }
+    .fade-in-delay-2 { transition-delay: 0.2s; }
+    .fade-in-delay-3 { transition-delay: 0.3s; }
+
+    /* RESPONSIVE */
+    @media (max-width: 1024px) {
+      .hero-content { grid-template-columns: 1fr; gap: 40px; padding-top: 100px; }
+      .hero-visual { display: none; }
+      .about-grid { grid-template-columns: 1fr; gap: 48px; }
+      .predict-layout { grid-template-columns: 1fr; }
+      .predict-sidebar { order: -1; }
+      .contact-grid { grid-template-columns: 1fr; gap: 48px; }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
+    }
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .nav-actions .btn-ghost, .nav-actions .btn-primary { display: none; }
+      .hamburger { display: flex; }
+      .riasec-grid { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; gap: 24px; }
+      .footer-bottom { flex-direction: column; text-align: center; }
+    }
+    @media (max-width: 480px) {
+      .hero-stats { gap: 20px; }
+      .hero-btns { flex-direction: column; }
+      .btn-lg { text-align: center; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar">
+  <div class="nav-inner">
+    <a class="nav-logo" href="#hero">
+      <span class="logo-icon"><i class="fas fa-route"></i></span>
+      CareerPath AI
+    </a>
+    <ul class="nav-links">
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#predict">Predict</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="theme-btn" id="themeToggle" title="Toggle theme"><i class="fas fa-moon"></i></button>
+      <div class="user-chip" id="userChip">
+        <div class="avatar" id="userAvatar">U</div>
+        <span id="userName">User</span>
+        <button onclick="logout()" style="background:none;border:none;color:var(--text3);font-size:12px;margin-left:4px;padding:0;cursor:pointer;" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+      </div>
+      <button class="btn-ghost" id="loginBtn" onclick="openModal('loginModal')">Login</button>
+      <button class="btn-primary" id="signupBtn" onclick="openModal('signupModal')">Sign Up</button>
+      <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#hero" onclick="closeMobileMenu()">Home</a>
+  <a href="#about" onclick="closeMobileMenu()">About</a>
+  <a href="#predict" onclick="closeMobileMenu()">Predict</a>
+  <a href="#contact" onclick="closeMobileMenu()">Contact</a>
+  <div class="mobile-actions">
+    <button class="btn-ghost" style="flex:1;" id="mLoginBtn" onclick="openModal('loginModal');closeMobileMenu()">Login</button>
+    <button class="btn-primary" style="flex:1;" id="mSignupBtn" onclick="openModal('signupModal');closeMobileMenu()">Sign Up</button>
+  </div>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-overlay"></div>
+  <div class="hero-content container">
+    <div class="hero-text">
+      <!-- FIX 1: fa-sparkles does not exist in FA6 Free — replaced with fa-wand-magic-sparkles -->
+      <div class="hero-badge badge fade-in"><i class="fas fa-wand-magic-sparkles"></i> AI-Powered Career Guidance</div>
+      <h1 class="hero-h1 fade-in fade-in-delay-1">Discover Your <span class="gradient-text">Ideal Career</span> Path with AI</h1>
+      <p class="hero-sub fade-in fade-in-delay-2">Based on your academic performance, skills, and personality traits — get a personalised career recommendation in seconds.</p>
+      <div class="hero-btns fade-in fade-in-delay-3">
+        <a href="#predict" class="btn-lg btn-primary"><i class="fas fa-brain"></i> Start Prediction</a>
+        <a href="#about" class="btn-lg btn-ghost">Learn How It Works</a>
+      </div>
+      <div class="hero-stats fade-in fade-in-delay-3">
+        <div class="hero-stat"><strong>6</strong><span>Career Paths</span></div>
+        <div class="hero-stat"><strong>81.88%</strong><span>Model Accuracy</span></div>
+        <div class="hero-stat"><strong>RIASEC</strong><span>Personality Model</span></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card fade-in fade-in-delay-1">
+        <div class="hero-card-label">Predicted Career</div>
+        <div class="career-chips">
+          <span class="career-chip active">💻 Software Engineer</span>
+          <span class="career-chip">📊 Data Scientist</span>
+          <span class="career-chip">🎓 Teacher</span>
+          <span class="career-chip">⚕️ Doctor</span>
+          <span class="career-chip">📈 Accountant</span>
+          <span class="career-chip">🚀 Entrepreneur</span>
+        </div>
+      </div>
+      <div class="hero-card fade-in fade-in-delay-2">
+        <div class="hero-card-label">Confidence Score</div>
+        <div class="confidence-bar-wrap">
+          <div class="confidence-label"><span>Software Engineer</span><span>78%</span></div>
+          <div class="confidence-bar"><div class="confidence-fill" style="--fill: 78%;"></div></div>
+        </div>
+        <div class="confidence-bar-wrap" style="margin-top:10px;">
+          <div class="confidence-label"><span>Data Scientist</span><span>54%</span></div>
+          <div class="confidence-bar"><div class="confidence-fill" style="--fill: 54%;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <span class="section-label fade-in">How It Works</span>
+    <h2 class="section-title fade-in">Powered by the <span class="gradient-text">RIASEC Model</span></h2>
+    <p class="section-sub fade-in">The RIASEC model, developed by Dr. John Holland, categorises personalities into 6 types to predict career compatibility.</p>
+    <div class="about-grid">
+      <div class="about-left">
+        <h3 style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;" class="fade-in">6 Personality Dimensions</h3>
+        <div class="riasec-grid">
+          <div class="riasec-card fade-in"><div class="riasec-icon">🔧</div><h4>Realistic</h4><p>Hands-on problem solvers who prefer working with tools and physical objects.</p></div>
+          <div class="riasec-card fade-in fade-in-delay-1"><div class="riasec-icon">🔬</div><h4>Investigative</h4><p>Analytical thinkers who love research, science, and exploring complex problems.</p></div>
+          <div class="riasec-card fade-in fade-in-delay-2"><div class="riasec-icon">🎨</div><h4>Artistic</h4><p>Creative individuals who thrive in unstructured environments with room for expression.</p></div>
+          <div class="riasec-card fade-in fade-in-delay-1"><div class="riasec-icon">🤝</div><h4>Social</h4><p>People-oriented individuals who enjoy helping, teaching, and working in teams.</p></div>
+          <div class="riasec-card fade-in fade-in-delay-2"><div class="riasec-icon">💼</div><h4>Enterprising</h4><p>Natural leaders who enjoy starting projects and influencing others.</p></div>
+          <div class="riasec-card fade-in fade-in-delay-3"><div class="riasec-icon">📋</div><h4>Conventional</h4><p>Detail-oriented planners who prefer structured tasks and organised environments.</p></div>
+        </div>
+      </div>
+      <div class="about-right fade-in fade-in-delay-1">
+        <h3 style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:16px;">Career Pathways</h3>
+        <div class="career-category-card"><div class="career-icon">💻</div><div class="career-info"><h4>Software Engineer</h4><p>Design and build software systems. Strong in programming, logic, and maths.</p></div></div>
+        <div class="career-category-card"><div class="career-icon">📊</div><div class="career-info"><h4>Data Scientist</h4><p>Extract insights from data using statistics, ML, and analytical thinking.</p></div></div>
+        <div class="career-category-card"><div class="career-icon">🎓</div><div class="career-info"><h4>Teacher</h4><p>Educate and inspire others. Social orientation with strong communication.</p></div></div>
+        <div class="career-category-card"><div class="career-icon">⚕️</div><div class="career-info"><h4>Doctor</h4><p>Diagnose and treat patients. High science scores with investigative traits.</p></div></div>
+        <div class="career-category-card"><div class="career-icon">📈</div><div class="career-info"><h4>Accountant</h4><p>Manage financial records with precision. Conventional and detail-oriented.</p></div></div>
+        <div class="career-category-card"><div class="career-icon">🚀</div><div class="career-info"><h4>Entrepreneur</h4><p>Build ventures from scratch. Enterprising, risk-tolerant, and visionary.</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PREDICTION -->
+<section id="predict">
+  <div class="container">
+    <span class="section-label fade-in">AI Prediction</span>
+    <h2 class="section-title fade-in">Enter Your <span class="gradient-text">Details</span></h2>
+    <p class="section-sub fade-in">Fill in your academic scores, skill levels, and personality traits to receive your personalised career prediction.</p>
+    <div class="predict-layout">
+      <div class="predict-form-wrap fade-in">
+
+        <div class="accordion-item active" id="acc1">
+          <div class="accordion-header" onclick="toggleAccordion('acc1')">
+            <div class="accordion-header-left"><span class="accordion-num">1</span><span class="accordion-title">Academic Scores</span></div>
+            <i class="fas fa-chevron-down accordion-arrow"></i>
+          </div>
+          <div class="accordion-body open" id="acc1-body">
+            <div class="form-group">
+              <div class="form-label"><span>Mathematics Score</span><span class="val-badge" id="mathVal">75</span></div>
+              <input type="range" min="0" max="100" value="75" id="math_score" oninput="updateVal('mathVal', this.value)" />
+            </div>
+            <div class="form-group">
+              <div class="form-label"><span>Science Score</span><span class="val-badge" id="sciVal">70</span></div>
+              <input type="range" min="0" max="100" value="70" id="science_score" oninput="updateVal('sciVal', this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item" id="acc2">
+          <div class="accordion-header" onclick="toggleAccordion('acc2')">
+            <div class="accordion-header-left"><span class="accordion-num">2</span><span class="accordion-title">Skills Assessment (0 – 10)</span></div>
+            <i class="fas fa-chevron-down accordion-arrow"></i>
+          </div>
+          <div class="accordion-body" id="acc2-body">
+            <div class="form-group">
+              <div class="form-label"><span>Programming Ability</span><span class="val-badge" id="progVal">6</span></div>
+              <input type="range" min="0" max="10" step="1" value="6" id="programming_skills" oninput="updateVal('progVal', this.value)" />
+            </div>
+            <div class="form-group">
+              <div class="form-label"><span>Communication Skills</span><span class="val-badge" id="commVal">6</span></div>
+              <input type="range" min="0" max="10" step="1" value="6" id="communication_skills" oninput="updateVal('commVal', this.value)" />
+            </div>
+            <div class="form-group">
+              <div class="form-label"><span>Logical Thinking</span><span class="val-badge" id="logicVal">7</span></div>
+              <input type="range" min="0" max="10" step="1" value="7" id="logical_ability" oninput="updateVal('logicVal', this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-item" id="acc3">
+          <div class="accordion-header" onclick="toggleAccordion('acc3')">
+            <div class="accordion-header-left"><span class="accordion-num">3</span><span class="accordion-title">Personality Traits / RIASEC (0 – 10)</span></div>
+            <i class="fas fa-chevron-down accordion-arrow"></i>
+          </div>
+          <div class="accordion-body" id="acc3-body">
+            <div class="form-group">
+              <div class="form-label"><span>Realistic 🔧</span><span class="val-badge" id="realVal">5</span></div>
+              <input type="range" min="0" max="10" step="1" value="5" id="realistic" oninput="updateVal('realVal', this.value)" />
+            </div>
+            <div class="form-group">
+              <div class="form-label"><span>Investigative 🔬</span><span class="val-badge" id="invVal">6</span></div>
+              <input type="range" min="0" max="10" step="1" value="6" id="investigative" oninput="updateVal('invVal', this.value)" />
+            </div>
+            <div class="form-group">
+              <div class="form-label"><span>Artistic 🎨</span><span class="val-badge" id="artVal">4</span></div>
+              <input type="range" min="0" max="10" step="1" value="4" id="artistic" oninput="updateVal('artVal', this.value)" />
+            </div>
+            <div class="form-group">
+              <div class="form-label"><span>Social 🤝</span><span class="val-badge" id="socVal">6</span></div>
+              <input type="range" min="0" max="10" step="1" value="6" id="social" oninput="updateVal('socVal', this.value)" />
+            </div>
+            <div class="form-group">
+              <div class="form-label"><span>Enterprising 💼</span><span class="val-badge" id="entVal">5</span></div>
+              <input type="range" min="0" max="10" step="1" value="5" id="enterprising" oninput="updateVal('entVal', this.value)" />
+            </div>
+            <div class="form-group">
+              <div class="form-label"><span>Conventional 📋</span><span class="val-badge" id="convVal">5</span></div>
+              <input type="range" min="0" max="10" step="1" value="5" id="conventional" oninput="updateVal('convVal', this.value)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="predict-error" id="predictError"></div>
+
+        <div class="predict-actions">
+          <button class="btn-predict" id="predictBtn" onclick="runPrediction()">
+            <i class="fas fa-brain"></i>
+            <span id="predictBtnText">Predict My Career</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="predict-sidebar">
+        <div class="result-card" id="resultCard">
+          <div id="resultEmpty">
+            <div class="result-empty-icon">🎯</div>
+            <p class="result-empty-text">Fill in your details and hit <strong>Predict</strong> to see your career recommendation.</p>
+          </div>
+          <div class="result-content" id="resultContent">
+            <div class="result-career-icon" id="resultIcon">💻</div>
+            <div class="result-career-name gradient-text" id="resultCareer">—</div>
+            <div class="result-confidence" id="resultConfLabel">Confidence: —</div>
+            <div class="result-conf-bar"><div class="result-conf-fill" id="resultConfFill" style="width:0%"></div></div>
+            <p class="result-desc" id="resultDesc"></p>
+            <div class="result-salary" id="resultSalary" style="display:none;"></div>
+            <div class="result-tags" id="resultTags"></div>
+            <div class="top3-section" id="top3Section" style="display:none;">
+              <div class="top3-title">Top Matches</div>
+              <div id="top3List"></div>
+            </div>
+          </div>
+        </div>
+        <div class="tips-card fade-in fade-in-delay-1">
+          <h4>💡 Tips for Best Results</h4>
+          <div class="tips-list">
+            <div class="tip-item"><span class="tip-dot"></span>Be honest with your skill self-assessments</div>
+            <div class="tip-item"><span class="tip-dot"></span>Score each RIASEC dimension independently</div>
+            <div class="tip-item"><span class="tip-dot"></span>Use your most recent academic scores</div>
+            <div class="tip-item"><span class="tip-dot"></span>Skills &amp; RIASEC are rated 0–10, academics 0–100</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="container">
+    <span class="section-label fade-in">Get In Touch</span>
+    <h2 class="section-title fade-in">Contact <span class="gradient-text">Us</span></h2>
+    <p class="section-sub fade-in">Have questions about the project or want to collaborate? We'd love to hear from you.</p>
+    <div class="contact-grid">
+      <div class="contact-info fade-in">
+        <p style="color:var(--text2);font-size:15px;line-height:1.7;">CareerPath AI is a final year machine learning project that combines academic research with practical AI to help students make informed career decisions.</p>
+        <div class="contact-detail"><div class="contact-icon-wrap"><i class="fas fa-envelope"></i></div><div class="contact-detail-text"><h4>Email</h4><p>hello@careerpath.ai</p></div></div>
+        <div class="contact-detail"><div class="contact-icon-wrap"><i class="fas fa-map-marker-alt"></i></div><div class="contact-detail-text"><h4>Location</h4><p>Department of Computer Science, University</p></div></div>
+        <div class="contact-detail"><div class="contact-icon-wrap"><i class="fas fa-code"></i></div><div class="contact-detail-text"><h4>Tech Stack</h4><p>Python · FastAPI · scikit-learn · HTML/JS</p></div></div>
+        <div>
+          <p style="font-size:13px;color:var(--text3);margin-bottom:10px;">Follow the Project</p>
+          <div class="social-links">
+            <a href="#" class="social-link" title="GitHub"><i class="fab fa-github"></i></a>
+            <a href="#" class="social-link" title="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+            <a href="#" class="social-link" title="Twitter"><i class="fab fa-twitter"></i></a>
+            <a href="#" class="social-link" title="Instagram"><i class="fab fa-instagram"></i></a>
+          </div>
+        </div>
+      </div>
+      <div class="contact-form-wrap fade-in fade-in-delay-1">
+        <h3 style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:20px;">Send a Message</h3>
+        <div class="input-group"><label>Your Name</label><input type="text" class="input-field" id="contactName" placeholder="John Doe" /></div>
+        <div class="input-group"><label>Email Address</label><input type="email" class="input-field" id="contactEmail" placeholder="john@example.com" /></div>
+        <div class="input-group"><label>Message</label><textarea class="input-field" id="contactMsg" placeholder="Tell us about your query..."></textarea></div>
+        <button class="btn-primary" style="width:100%;padding:13px;font-size:14px;font-weight:600;border-radius:10px;" onclick="submitContact()"><i class="fas fa-paper-plane"></i> Send Message</button>
+        <div class="contact-success" id="contactSuccess"><i class="fas fa-check-circle"></i> Message sent successfully! We'll be in touch soon.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="nav-logo" href="#hero" style="display:inline-flex;width:fit-content;"><span class="logo-icon"><i class="fas fa-route"></i></span>CareerPath AI</a>
+        <p class="footer-tagline">Empowering students to discover their ideal career path through machine learning and personality science.</p>
+        <div class="footer-social">
+          <a href="#" class="social-link"><i class="fab fa-github"></i></a>
+          <a href="#" class="social-link"><i class="fab fa-linkedin-in"></i></a>
+          <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
+        </div>
+      </div>
+      <div class="footer-col"><h5>Quick Links</h5><div class="footer-links"><a href="#hero">Home</a><a href="#about">About</a><a href="#predict">Predict</a><a href="#contact">Contact</a></div></div>
+      <div class="footer-col"><h5>Legal</h5><div class="footer-links"><a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Cookie Policy</a><a href="#">Disclaimer</a></div></div>
+      <div class="footer-col"><h5>Project</h5><div class="footer-links"><a href="#">Documentation</a><a href="#">API Reference</a><a href="#">GitHub Repo</a><a href="#">Report Issue</a></div></div>
+    </div>
+    <div class="footer-divider"></div>
+    <div class="footer-bottom">
+      <p class="footer-copy">&copy; <span id="copyrightYear"></span> <span>CareerPath AI</span>. Built with ❤️ for Final Year Project.</p>
+      <p class="footer-copy">Powered by <span>Machine Learning</span> &amp; RIASEC Model</p>
+    </div>
+  </div>
+</footer>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="loginModal" onclick="handleOverlayClick(event, 'loginModal')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('loginModal')"><i class="fas fa-times"></i></button>
+    <h2 class="modal-title">Welcome back 👋</h2>
+    <p class="modal-sub">Sign in to your account to continue.</p>
+    <div class="modal-error" id="loginError"></div>
+    <div class="input-group"><label>Email Address</label><input type="email" class="input-field" id="loginEmail" placeholder="you@example.com" /></div>
+    <div class="input-group"><label>Password</label><input type="password" class="input-field" id="loginPassword" placeholder="••••••••" /></div>
+    <button class="btn-primary" style="width:100%;padding:13px;font-size:14px;font-weight:600;border-radius:10px;margin-top:4px;" onclick="doLogin()">Sign In</button>
+    <div class="modal-footer">Don't have an account? <a onclick="switchModal('loginModal','signupModal')">Sign up free</a></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="signupModal" onclick="handleOverlayClick(event, 'signupModal')">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('signupModal')"><i class="fas fa-times"></i></button>
+    <h2 class="modal-title">Create account 🚀</h2>
+    <p class="modal-sub">Join CareerPath AI to save your predictions.</p>
+    <div class="modal-error" id="signupError"></div>
+    <div class="input-group"><label>Full Name</label><input type="text" class="input-field" id="signupName" placeholder="John Doe" /></div>
+    <div class="input-group"><label>Email Address</label><input type="email" class="input-field" id="signupEmail" placeholder="you@example.com" /></div>
+    <div class="input-group"><label>Password</label><input type="password" class="input-field" id="signupPassword" placeholder="Min. 6 characters" /></div>
+    <div class="input-group"><label>Confirm Password</label><input type="password" class="input-field" id="signupConfirm" placeholder="Repeat password" /></div>
+    <button class="btn-primary" style="width:100%;padding:13px;font-size:14px;font-weight:600;border-radius:10px;margin-top:4px;" onclick="doSignup()">Create Account</button>
+    <div class="modal-footer">Already have an account? <a onclick="switchModal('signupModal','loginModal')">Sign in</a></div>
+  </div>
+</div>
+
+<script>
+/* ===== THREE.JS BACKGROUND ===== */
+(function initThree() {
+  const canvas = document.getElementById('hero-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.z = 30;
+  const starGeometry = new THREE.BufferGeometry();
+  const starCount = 2500;
+  const positions = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount * 3; i++) positions[i] = (Math.random() - 0.5) * 200;
+  starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0x8892b0, size: 0.18, transparent: true, opacity: 0.6 })));
+  const shapes = [];
+  const geomTypes = [new THREE.OctahedronGeometry(1.2,0), new THREE.TetrahedronGeometry(1.4,0), new THREE.IcosahedronGeometry(1,0), new THREE.BoxGeometry(1.4,1.4,1.4)];
+  const colors = [0x63b3ed, 0xa78bfa, 0x34d399, 0xf472b6];
+  for (let i = 0; i < 18; i++) {
+    const mesh = new THREE.Mesh(geomTypes[i % geomTypes.length], new THREE.MeshBasicMaterial({ color: colors[i % colors.length], wireframe: true, transparent: true, opacity: 0.15 + Math.random() * 0.1 }));
+    mesh.position.set((Math.random()-0.5)*60, (Math.random()-0.5)*40, (Math.random()-0.5)*30-5);
+    const s = 0.6 + Math.random() * 1.4;
+    mesh.scale.set(s,s,s);
+    mesh.userData = { rotX:(Math.random()-0.5)*0.008, rotY:(Math.random()-0.5)*0.008, floatSpeed:0.0003+Math.random()*0.0005, floatAmp:0.3+Math.random()*0.5, initY:mesh.position.y, phase:Math.random()*Math.PI*2 };
+    scene.add(mesh); shapes.push(mesh);
+  }
+  let mouseX=0, mouseY=0;
+  document.addEventListener('mousemove', e => { mouseX=(e.clientX/window.innerWidth-0.5)*2; mouseY=(e.clientY/window.innerHeight-0.5)*2; });
+  let t=0;
+  function animate() {
+    requestAnimationFrame(animate); t+=0.01;
+    camera.position.x += (mouseX*3 - camera.position.x)*0.03;
+    camera.position.y += (-mouseY*2 - camera.position.y)*0.03;
+    shapes.forEach(m => { m.rotation.x+=m.userData.rotX; m.rotation.y+=m.userData.rotY; m.position.y=m.userData.initY+Math.sin(t*m.userData.floatSpeed*100+m.userData.phase)*m.userData.floatAmp; });
+    renderer.render(scene, camera);
+  }
+  animate();
+  window.addEventListener('resize', () => { camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+})();
+
+/* ===== THEME ===== */
+const themeBtn = document.getElementById('themeToggle');
+let darkMode = true;
+themeBtn.onclick = () => {
+  darkMode = !darkMode;
+  document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+  themeBtn.innerHTML = darkMode ? '<i class="fas fa-moon"></i>' : '<i class="fas fa-sun"></i>';
+};
+
+/* ===== MOBILE MENU ===== */
+function toggleMobileMenu() { document.getElementById('mobileMenu').classList.toggle('open'); }
+function closeMobileMenu() { document.getElementById('mobileMenu').classList.remove('open'); }
+
+/* ===== ACCORDION ===== */
+function toggleAccordion(id) {
+  const item = document.getElementById(id);
+  const body = document.getElementById(id + '-body');
+  const isOpen = item.classList.contains('active');
+  item.classList.toggle('active', !isOpen);
+  body.classList.toggle('open', !isOpen);
+}
+
+/* ===== SLIDER VALUE UPDATE ===== */
+function updateVal(badgeId, value) { document.getElementById(badgeId).textContent = value; }
+
+/* ===== CAREER META ===== */
+const careerMeta = {
+  'Software Engineer': { icon:'💻', desc:'Your logical thinking and programming ability make you a great fit for software engineering.', tags:['Problem Solving','Programming','Systems Design'] },
+  'Data Scientist':    { icon:'📊', desc:'Your strong maths, investigative nature, and analytical skills align with data science.', tags:['Statistics','Machine Learning','Data Analysis'] },
+  'Teacher':           { icon:'🎓', desc:'Your social orientation and communication skills suit educating and inspiring others.', tags:['Communication','Patience','Curriculum Design'] },
+  'Doctor':            { icon:'⚕️', desc:'Your high science scores and investigative traits align with a medical career path.', tags:['Science','Empathy','Critical Thinking'] },
+  'Accountant':        { icon:'📈', desc:'Your conventional personality and mathematical ability point toward accounting careers.', tags:['Finance','Attention to Detail','Organization'] },
+  'Entrepreneur':      { icon:'🚀', desc:'Your enterprising traits and communication skills align with building and leading ventures.', tags:['Leadership','Innovation','Risk Management'] },
+};
+
+/* ===== FIX 2: Dynamic API base URL — works locally AND when served from FastAPI ===== */
+const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ? `${window.location.protocol}//127.0.0.1:8000`
+  : window.location.origin;
+
+/* ===== FIX 3: Pydantic 422 errors return detail as an array — parse correctly ===== */
+async function callPredictionAPI(userData) {
+  const response = await fetch(`${API_BASE}/predict`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(userData)
+  });
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    if (Array.isArray(err.detail)) {
+      // Pydantic validation error: [{loc:[...], msg:"...", type:"..."}]
+      const msgs = err.detail.map(e => `${e.loc?.slice(-1)[0] ?? 'field'}: ${e.msg}`).join(' | ');
+      throw new Error(`Validation error — ${msgs}`);
+    }
+    throw new Error(err.detail || `Server error ${response.status}`);
+  }
+  return response.json();
+}
+
+/* ===== PREDICTION ===== */
+async function runPrediction() {
+  const btn     = document.getElementById('predictBtn');
+  const btnText = document.getElementById('predictBtnText');
+  const errEl   = document.getElementById('predictError');
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btnText.innerHTML = '<div class="spinner"></div> Analysing...';
+
+  const userData = {
+    math_score:           +document.getElementById('math_score').value,
+    science_score:        +document.getElementById('science_score').value,
+    programming_skills:   +document.getElementById('programming_skills').value,
+    communication_skills: +document.getElementById('communication_skills').value,
+    logical_ability:      +document.getElementById('logical_ability').value,
+    realistic:            +document.getElementById('realistic').value,
+    investigative:        +document.getElementById('investigative').value,
+    artistic:             +document.getElementById('artistic').value,
+    social:               +document.getElementById('social').value,
+    enterprising:         +document.getElementById('enterprising').value,
+    conventional:         +document.getElementById('conventional').value,
+  };
+
+  try {
+    const result = await callPredictionAPI(userData);
+    showResult(result);
+  } catch (e) {
+    errEl.textContent = '⚠️ ' + (e.message.includes('Failed to fetch')
+      ? 'Cannot connect to server. Make sure FastAPI is running: uvicorn main:app --reload'
+      : e.message);
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btnText.innerHTML = '<i class="fas fa-brain"></i> Predict Again';
+  }
+}
+
+/* ===== FIX 4: Reset confidence bar to 0 before animating on every prediction ===== */
+function showResult(result) {
+  const card    = document.getElementById('resultCard');
+  const empty   = document.getElementById('resultEmpty');
+  const content = document.getElementById('resultContent');
+  const confFill = document.getElementById('resultConfFill');
+  const meta    = careerMeta[result.career] || { icon:'🎯', desc:'', tags:[] };
+
+  // Reset bar to 0 first so the transition always fires (even on re-prediction)
+  confFill.style.transition = 'none';
+  confFill.style.width = '0%';
+  // Force reflow so the reset takes effect before we re-enable transition
+  void confFill.offsetWidth;
+  confFill.style.transition = 'width 1s ease';
+
+  document.getElementById('resultIcon').textContent    = meta.icon;
+  document.getElementById('resultCareer').textContent  = result.career;
+  document.getElementById('resultConfLabel').textContent = `Confidence: ${result.confidence}%`;
+
+  // Animate to new value
+  setTimeout(() => { confFill.style.width = result.confidence + '%'; }, 50);
+
+  document.getElementById('resultDesc').textContent = result.description || meta.desc;
+
+  const tags = (result.skills_needed && result.skills_needed.length) ? result.skills_needed : meta.tags;
+  document.getElementById('resultTags').innerHTML = tags.map(t => `<span class="result-tag">${t}</span>`).join('');
+
+  const salaryEl = document.getElementById('resultSalary');
+  if (result.avg_salary) {
+    salaryEl.textContent = '💰 ' + result.avg_salary;
+    salaryEl.style.display = 'block';
+  } else {
+    salaryEl.style.display = 'none';
+  }
+
+  // FIX 5: reset top3 bar widths to 0 before animating so re-predictions animate correctly
+  const top3Section = document.getElementById('top3Section');
+  const top3List    = document.getElementById('top3List');
+  if (result.top3 && result.top3.length) {
+    top3List.innerHTML = result.top3.map(item => `
+      <div class="top3-item">
+        <span class="top3-label">${careerMeta[item.career]?.icon || '🎯'} ${item.career}</span>
+        <div class="top3-bar-wrap"><div class="top3-bar-fill" style="width:0%" data-target="${item.probability}"></div></div>
+        <span class="top3-pct">${item.probability}%</span>
+      </div>`).join('');
+    top3Section.style.display = 'block';
+    // Trigger animation after paint
+    requestAnimationFrame(() => {
+      top3List.querySelectorAll('.top3-bar-fill').forEach(el => {
+        el.style.width = el.dataset.target + '%';
+      });
+    });
+  } else {
+    top3Section.style.display = 'none';
+  }
+
+  empty.style.display = 'none';
+  content.classList.add('visible');
+  card.classList.add('has-result');
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ===== CONTACT ===== */
+function submitContact() {
+  const name  = document.getElementById('contactName').value.trim();
+  const email = document.getElementById('contactEmail').value.trim();
+  const msg   = document.getElementById('contactMsg').value.trim();
+  if (!name || !email || !msg) { alert('Please fill in all fields.'); return; }
+  document.getElementById('contactSuccess').style.display = 'block';
+  document.getElementById('contactName').value  = '';
+  document.getElementById('contactEmail').value = '';
+  document.getElementById('contactMsg').value   = '';
+  setTimeout(() => { document.getElementById('contactSuccess').style.display = 'none'; }, 5000);
+}
+
+/* ===== AUTH ===== */
+function openModal(id)  { document.getElementById(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); document.body.style.overflow = ''; }
+function handleOverlayClick(e, id) { if (e.target === document.getElementById(id)) closeModal(id); }
+function switchModal(from, to) { closeModal(from); setTimeout(() => openModal(to), 200); }
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pw    = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  if (!email || !pw) { showModalErr(errEl, 'Please enter email and password.'); return; }
+  const stored = JSON.parse(localStorage.getItem('cpai_users') || '{}');
+  if (!stored[email] || stored[email].password !== pw) { showModalErr(errEl, 'Invalid credentials. Please try again.'); return; }
+  localStorage.setItem('cpai_session', JSON.stringify({ email, name: stored[email].name }));
+  closeModal('loginModal');
+  updateAuthUI();
+}
+
+function doSignup() {
+  const name    = document.getElementById('signupName').value.trim();
+  const email   = document.getElementById('signupEmail').value.trim();
+  const pw      = document.getElementById('signupPassword').value;
+  const confirm = document.getElementById('signupConfirm').value;
+  const errEl   = document.getElementById('signupError');
+  if (!name || !email || !pw) { showModalErr(errEl, 'Please fill in all fields.'); return; }
+  if (pw.length < 6)          { showModalErr(errEl, 'Password must be at least 6 characters.'); return; }
+  if (pw !== confirm)         { showModalErr(errEl, 'Passwords do not match.'); return; }
+  const stored = JSON.parse(localStorage.getItem('cpai_users') || '{}');
+  if (stored[email])          { showModalErr(errEl, 'An account with this email already exists.'); return; }
+  stored[email] = { name, password: pw };
+  localStorage.setItem('cpai_users', JSON.stringify(stored));
+  localStorage.setItem('cpai_session', JSON.stringify({ email, name }));
+  closeModal('signupModal');
+  updateAuthUI();
+}
+
+function showModalErr(el, msg) { el.textContent = msg; el.style.display = 'block'; setTimeout(() => { el.style.display = 'none'; }, 4000); }
+function logout() { localStorage.removeItem('cpai_session'); updateAuthUI(); }
+
+function updateAuthUI() {
+  const session   = JSON.parse(localStorage.getItem('cpai_session') || 'null');
+  const loginBtn  = document.getElementById('loginBtn');
+  const signupBtn = document.getElementById('signupBtn');
+  const userChip  = document.getElementById('userChip');
+  const mLoginBtn = document.getElementById('mLoginBtn');
+  const mSignupBtn= document.getElementById('mSignupBtn');
+  if (session) {
+    loginBtn.style.display = signupBtn.style.display = mLoginBtn.style.display = mSignupBtn.style.display = 'none';
+    userChip.style.display = 'flex';
+    document.getElementById('userName').textContent   = session.name.split(' ')[0];
+    document.getElementById('userAvatar').textContent = session.name[0].toUpperCase();
+  } else {
+    loginBtn.style.display = signupBtn.style.display = mLoginBtn.style.display = mSignupBtn.style.display = '';
+    userChip.style.display = 'none';
+  }
+}
+
+/* ===== FADE-IN OBSERVER ===== */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+/* ===== INIT ===== */
+document.getElementById('copyrightYear').textContent = new Date().getFullYear();
+updateAuthUI();
+setTimeout(() => { document.querySelectorAll('#hero .fade-in').forEach(el => el.classList.add('visible')); }, 100);
+</script>
+</body>
+</html>
