@@ -2,7 +2,7 @@
 # Career Path Predictor
 
 A web application that predicts suitable career paths for users based on their skills, interests, and academic background, using a Machine Learning model. The project includes a web frontend and a backend API.
-
+career-path-predictor-ml-project.vercel.app
 ---
 
 ## Overview
